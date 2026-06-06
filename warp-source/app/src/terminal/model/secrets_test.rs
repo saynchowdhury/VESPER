@@ -67,7 +67,7 @@ fn test_google_api_key() {
 // Note all of these keys are fake and made up for testing purposes.
 #[test]
 fn test_openai_api_key() {
-    let openai_key = "sk-5q3faKUz5GMaR8gX2Mf0u1dKgD9u9svG1cECxAaFbYGHZcJG";
+    let openai_key = "sk-ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuv";
     assert_regex_match_found(regexes::OPENAI_API_KEY, openai_key);
 }
 
