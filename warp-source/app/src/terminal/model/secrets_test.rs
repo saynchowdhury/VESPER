@@ -67,13 +67,13 @@ fn test_google_api_key() {
 // Note all of these keys are fake and made up for testing purposes.
 #[test]
 fn test_openai_api_key() {
-    let openai_key = "sk-5q3faKUz5GMaR8gX2Mf0u1dKgD9u9svG1cECxAaFbYGHZcJG";
+    let openai_key = "sk-ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuv";
     assert_regex_match_found(regexes::OPENAI_API_KEY, openai_key);
 }
 
 #[test]
 fn test_anthropic_api_key() {
-    let anthropic_key = "sk-ant-api03-E0eqRhui1BHGVEkx4aGj8RF6St9vjgGfUhAmwOkOGpDXxTm1qLJfBWT87iWlwapOWeD882FNZfqQLWn-dUnuwQ-hIhDiBBB";
+    let anthropic_key = "sk-ant-api03-ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-ABCDEFGHIJKLMNOPQRST";
     assert_regex_match_found(regexes::ANTHROPIC_API_KEY, anthropic_key);
 }
 

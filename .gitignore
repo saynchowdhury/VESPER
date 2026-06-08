@@ -1,0 +1,16 @@
+# Secrets
+.ENV
+.env
+
+# Rust
+target/
+
+# Node.js
+node_modules/
+.next/
+dist/
+build/
+
+# OS/System
+.DS_Store
+*.log
