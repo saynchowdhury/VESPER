@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
+use warp_util::path::ShellFamily;
 use warp_util::standardized_path::StandardizedPath;
 
 use futures::future::BoxFuture;
@@ -39,13 +40,9 @@ use super::{
 const GREP_TIMEOUT: Duration = Duration::from_secs(10);
 const NON_ZERO_EXIT_CODE_ERROR: &str = "Grep command exited with non-zero exit code";
 
-fn escape_double_quotes(s: &str) -> String {
-    s.replace('"', "\\\"")
-}
-
-fn powershell_escape_double_quotes(s: &str) -> String {
-    s.replace('"', "`\"")
-}
+// Vesper white-label change — safe, no UI impact
+// Use ShellFamily::shell_escape for secure command construction instead of
+// insecure manual string interpolation and escaping.
 
 /// Information about the Grep call that resulted in an error, used to send
 /// telemetry about the error.
@@ -472,20 +469,15 @@ async fn run_git_grep_command(
     shell_type: ShellType,
     execute_directory: &str,
 ) -> Result<GrepResult, GrepError> {
+    let shell_family = ShellFamily::from(shell_type);
     // This command works on all the shells we support (even PowerShell).
     let mut grep_command = "git --no-pager grep --color=never --untracked -nIE".to_string();
     for query in queries {
-        let escaped_query = format!(
-            "\"{}\"",
-            if shell_type == ShellType::PowerShell {
-                powershell_escape_double_quotes(query)
-            } else {
-                escape_double_quotes(query)
-            }
-        );
+        let escaped_query = shell_family.shell_escape(query);
         grep_command.push_str(format!(" -e {escaped_query}").as_str());
     }
-    grep_command.push_str(format!(" \"{target_path}\"").as_str());
+    let escaped_target_path = shell_family.shell_escape(target_path);
+    grep_command.push_str(format!(" {escaped_target_path}").as_str());
 
     let command_output = session
         .execute_command(
@@ -533,6 +525,7 @@ async fn run_grep_command(
     shell_launch_data: Option<ShellLaunchData>,
     execute_directory: &str,
 ) -> Result<GrepResult, GrepError> {
+    let shell_family = ShellFamily::from(session.shell().shell_type());
     // Summary of the options we use:
     // * "--color=never" ensures we don't get colorized output which is harder to parse due to escape sequences
     // * "-n" includes line numbers
@@ -542,9 +535,11 @@ async fn run_grep_command(
     // * "-E" uses extended regex expressions
     let mut grep_command = "grep --color=never -nrIHE --devices=skip".to_string();
     for query in queries {
-        grep_command.push_str(format!(" -e \"{}\"", escape_double_quotes(query)).as_str());
+        let escaped_query = shell_family.shell_escape(query);
+        grep_command.push_str(format!(" -e {escaped_query}").as_str());
     }
-    grep_command.push_str(format!(" \"{target_path}\"").as_str());
+    let escaped_target_path = shell_family.shell_escape(target_path);
+    grep_command.push_str(format!(" {escaped_target_path}").as_str());
 
     let command_output = session
         .execute_command(
@@ -593,16 +588,18 @@ async fn run_select_string_command(
     shell_launch_data: Option<ShellLaunchData>,
     execute_directory: &str,
 ) -> Result<GrepResult, GrepError> {
+    let shell_family = ShellFamily::PowerShell;
+    let escaped_target_path = shell_family.shell_escape(target_path);
+    let escaped_patterns = queries
+        .iter()
+        .map(|q| shell_family.shell_escape(q))
+        .collect::<Vec<_>>()
+        .join(",");
+
     // We enable the `-CaseSensitive` flag to match the default behavior of grep.
     // TODO(CODE-239): Make this command more efficient when searching a file.
     let select_string_command = format!(
-        "Get-ChildItem -Path \"{}\" -Recurse -File | Select-String -NoEmphasis -CaseSensitive -Pattern {}",
-        target_path,
-        queries
-            .iter()
-            .map(|q| format!("\"{}\"", powershell_escape_double_quotes(q)))
-            .collect::<Vec<_>>()
-            .join(",")
+        "Get-ChildItem -Path {escaped_target_path} -Recurse -File | Select-String -NoEmphasis -CaseSensitive -Pattern {escaped_patterns}"
     );
 
     let command_output = session
