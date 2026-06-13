@@ -1,0 +1,4 @@
+## 2026-06-13 - Secure Shell Command Construction in Grep Tool
+**Vulnerability:** Command injection vulnerability in the AI agent's grep tool. The tool used manual string interpolation and insufficient double-quote escaping for search queries and target paths, which could allow arbitrary command execution via command substitution (e.g., `$(...)`).
+**Learning:** Manual string interpolation for shell commands is highly error-prone. Standardized utilities like `warp_util::path::ShellFamily::shell_escape` provide robust, shell-specific escaping that handles special characters and prevents injection attacks more effectively.
+**Prevention:** Always use centralized shell-escaping utilities for constructing shell commands from external or user-provided inputs. Avoid manual escaping helpers that only target a subset of special characters.
