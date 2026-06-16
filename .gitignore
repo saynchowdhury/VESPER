@@ -1,0 +1,20 @@
+# Vesper root .gitignore
+.ENV
+.env
+.env.*
+!.env.example
+!.ENV.example
+
+# Node
+node_modules/
+dist/
+build/
+.next/
+
+# Rust
+target/
+**/*.rs.bk
+
+# OS
+.DS_Store
+Thumbs.db
