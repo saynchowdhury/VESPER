@@ -49,7 +49,7 @@ cfg_if::cfg_if! {
 // Vesper white-label change — safe, no UI impact
 pub(crate) fn home_config_file_path(provider: MCPProvider) -> Option<PathBuf> {
     match provider {
-        MCPProvider::Vesper => warp_core::paths::warp_home_mcp_config_file_path(),
+        MCPProvider::Vesper | MCPProvider::Warp => warp_core::paths::warp_home_mcp_config_file_path(),
         _ => dirs::home_dir().map(|home_dir| home_dir.join(provider.home_config_path())),
     }
 }
@@ -66,6 +66,7 @@ cfg_if::cfg_if! {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub enum MCPProvider {
     Warp,
+    Vesper,
     Claude,
     Codex,
     Agents,
@@ -74,50 +75,40 @@ pub enum MCPProvider {
 impl MCPProvider {
     pub fn display_name(&self) -> &str {
         match self {
-        // Vesper white-label change — safe, no UI impact
-    MCPProvider::Vesper => "Vesper",
+            MCPProvider::Warp | MCPProvider::Vesper => "Vesper",
             MCPProvider::Claude => "Claude",
             MCPProvider::Codex => "Codex",
             MCPProvider::Agents => "Other Agents",
         }
     }
 
-// Vesper white-label change — safe, no UI impact
-    // Vesper white-label change — safe, no UI impact
-        pub fn icon(&self) -> Icon {
-            match self {
-                MCPProvider::Vesper => Icon::Warp,
-                MCPProvider::Claude => Icon::ClaudeLogo,
-                MCPProvider::Codex => Icon::OpenAILogo,
-                MCPProvider::Agents => Icon::Warp,
-            }
-        }
-
-
-    // Vesper white-label change — safe, no UI impact
-        /// Returns the path of the provider's config file relative to a project root.
-        pub fn project_config_path(&self) -> &'static Path {
-            match self {
-                MCPProvider::Vesper => Path::new(".vesper/.mcp.json"),
-                MCPProvider::Claude => Path::new(".mcp.json"),
-                MCPProvider::Codex => Path::new(".codex/config.toml"),
-                MCPProvider::Agents => Path::new(".agents/.mcp.json"),
-            }
+    pub fn icon(&self) -> Icon {
+        match self {
+            MCPProvider::Warp | MCPProvider::Vesper => Icon::Vesper,
+            MCPProvider::Claude => Icon::ClaudeLogo,
+            MCPProvider::Codex => Icon::OpenAILogo,
+            MCPProvider::Agents => Icon::Vesper,
         }
     }
 
-    // Vesper white-label change — safe, no UI impact
-        /// Returns the path of the provider's config file relative to a project root.
-        pub fn project_config_path(&self) -> &'static Path {
-            match self {
-                MCPProvider::Vesper => Path::new(".vesper/.mcp.json"),
-                MCPProvider::Claude => Path::new(".mcp.json"),
-                MCPProvider::Codex => Path::new(".codex/config.toml"),
-                MCPProvider::Agents => Path::new(".agents/.mcp.json"),
-            }
+    pub fn home_config_path(&self) -> &'static str {
+        match self {
+            MCPProvider::Warp | MCPProvider::Vesper => ".vesper/mcp.json",
+            MCPProvider::Claude => ".claude.json",
+            MCPProvider::Codex => ".codex/config.toml",
+            MCPProvider::Agents => ".agents/mcp.json",
         }
     }
 
+    pub fn project_config_path(&self) -> &'static Path {
+        match self {
+            MCPProvider::Warp | MCPProvider::Vesper => Path::new(".vesper/.mcp.json"),
+            MCPProvider::Claude => Path::new(".mcp.json"),
+            MCPProvider::Codex => Path::new(".codex/config.toml"),
+            MCPProvider::Agents => Path::new(".agents/.mcp.json"),
+        }
+    }
+}
 
 /// Returns the [`MCPProvider`] that owns `file_path` as a config file, if any.
 ///
