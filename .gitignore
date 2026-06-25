@@ -1,0 +1,8 @@
+.ENV
+.env
+node_modules/
+target/
+dist/
+build/
+.next/
+*.log
