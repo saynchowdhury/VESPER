@@ -71,3 +71,30 @@ fn test_create_redacted_grep_error_event() {
         panic!("Expected GrepToolFailed event");
     }
 }
+
+#[test]
+fn test_grep_command_escaping() {
+    use warp_util::path::ShellFamily;
+
+    // Test POSIX escaping
+    let shell_family = ShellFamily::Posix;
+    let query = "query with $shell; and `injection`";
+    let escaped_query = shell_family.shell_escape(query);
+    // Based on ShellFamily::escape implementation for Posix:
+    // POSIX_SHELL_ESCAPE_PATTERN.replace_all(input, "\\$1")
+    // This should prepend a backslash to special characters.
+    assert!(escaped_query.contains(r"\$"));
+    assert!(escaped_query.contains(r"\;"));
+    assert!(escaped_query.contains(r"\`"));
+
+    // Test PowerShell escaping
+    let shell_family = ShellFamily::PowerShell;
+    let query = "query with $shell; and `injection`";
+    let escaped_query = shell_family.shell_escape(query);
+    // Based on ShellFamily::escape implementation for PowerShell:
+    // POWERSHELL_SHELL_ESCAPE_PATTERN.replace_all(input, "`$1")
+    // This should prepend a backtick to special characters.
+    assert!(escaped_query.contains("`$"));
+    assert!(escaped_query.contains("`;"));
+    assert!(escaped_query.contains("``"));
+}
