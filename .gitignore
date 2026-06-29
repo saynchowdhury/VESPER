@@ -1,0 +1,15 @@
+# Sensitive files
+.ENV
+.env
+.env.*
+
+# Build artifacts
+target/
+dist/
+build/
+.next/
+node_modules/
+
+# OS files
+.DS_Store
+Thumbs.db
