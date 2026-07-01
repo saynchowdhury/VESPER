@@ -1,0 +1,9 @@
+.ENV
+.env
+.env.*
+target/
+dist/
+build/
+node_modules/
+.next/
+.DS_Store

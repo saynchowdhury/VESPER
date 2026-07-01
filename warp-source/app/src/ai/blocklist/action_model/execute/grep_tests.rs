@@ -71,3 +71,28 @@ fn test_create_redacted_grep_error_event() {
         panic!("Expected GrepToolFailed event");
     }
 }
+
+#[test]
+fn test_grep_command_escaping() {
+    use warp_util::path::ShellFamily;
+
+    let queries = vec!["\"; rm -rf /; \"".to_string()];
+    let target_path = "\"; rm -rf /; \"";
+
+    // POSIX
+    let shell_family = ShellFamily::Posix;
+    let escaped_query = shell_family.shell_escape(&queries[0]);
+    let escaped_path = shell_family.shell_escape(target_path);
+
+    assert!(escaped_query.starts_with('\'') || escaped_query.contains('\\'));
+    assert!(escaped_path.starts_with('\'') || escaped_path.contains('\\'));
+    assert!(!escaped_query.contains("; rm -rf /;"));
+
+    // PowerShell
+    let shell_family = ShellFamily::PowerShell;
+    let escaped_query = shell_family.shell_escape(&queries[0]);
+    let escaped_path = shell_family.shell_escape(target_path);
+
+    assert!(escaped_query.starts_with('\'') || escaped_query.contains('`'));
+    assert!(escaped_path.starts_with('\'') || escaped_path.contains('`'));
+}
