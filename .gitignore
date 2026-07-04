@@ -1,0 +1,18 @@
+# Environment variables
+.ENV
+.env
+.env.*
+!.env.example
+!.ENV.example
+
+# Build artifacts and dependencies
+node_modules/
+target/
+dist/
+build/
+.next/
+.DS_Store
+
+# Sentinel Security Journal
+# We want to keep the security journal in the repo
+# !.jules/
