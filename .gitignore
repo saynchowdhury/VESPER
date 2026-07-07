@@ -1,0 +1,16 @@
+# Environment files
+.ENV
+.env
+.env.*
+
+# Build artifacts
+target/
+dist/
+build/
+.next/
+
+# Dependencies
+node_modules/
+
+# Logs
+*.log
