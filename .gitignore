@@ -1,0 +1,11 @@
+.ENV
+.env
+.env.*
+target/
+node_modules/
+.next/
+dist/
+build/
+*.log
+.jules/
+!.jules/sentinel.md
