@@ -1,0 +1,16 @@
+# Ignore environment files
+.ENV
+.env
+.env.*
+.ENV.local
+.env.local
+
+# Build artifacts
+target/
+dist/
+build/
+.next/
+node_modules/
+
+# Explicitly allow Jules sentinel directory
+!.jules/
