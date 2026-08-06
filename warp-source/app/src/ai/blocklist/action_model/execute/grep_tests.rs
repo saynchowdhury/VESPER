@@ -71,3 +71,34 @@ fn test_create_redacted_grep_error_event() {
         panic!("Expected GrepToolFailed event");
     }
 }
+
+#[test]
+fn test_grep_command_escaping() {
+    use warp_util::path::ShellFamily;
+
+    // Test query containing metacharacters that must be escaped
+    let query_with_metachars = "hello; rm -rf /; #";
+    let target_path = "some file path/with spaces/& etc";
+
+    // Test POSIX escaping behavior
+    let posix = ShellFamily::Posix;
+    let posix_escaped_query = posix.shell_escape(query_with_metachars);
+    let posix_escaped_path = posix.shell_escape(target_path);
+
+    // Verify spaces, semicolons, and other shell-sensitive chars are escaped correctly
+    assert!(posix_escaped_query.contains("\\;"));
+    assert!(posix_escaped_query.contains("\\ "));
+    assert!(posix_escaped_path.contains("\\ "));
+    assert!(posix_escaped_path.contains("\\&"));
+
+    // Test PowerShell escaping behavior
+    let powershell = ShellFamily::PowerShell;
+    let powershell_escaped_query = powershell.shell_escape(query_with_metachars);
+    let powershell_escaped_path = powershell.shell_escape(target_path);
+
+    // Verify backticks are used as escape characters in PowerShell
+    assert!(powershell_escaped_query.contains("`;"));
+    assert!(powershell_escaped_query.contains("` "));
+    assert!(powershell_escaped_path.contains("` "));
+    assert!(powershell_escaped_path.contains("`&"));
+}

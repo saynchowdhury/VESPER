@@ -13,7 +13,7 @@ fn main() -> Result<()> {
     let mut state = ChannelState::new(
         Channel::Oss,
         ChannelConfig {
-// Vesper white-label change — safe, no UI impact
+            // Vesper white-label change — safe, no UI impact
             app_id: AppId::new("dev", "vesper", "Vesper"),
             logfile_name: "warp-oss.log".into(),
             server_config: WarpServerConfig::production(),
