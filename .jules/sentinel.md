@@ -1,0 +1,4 @@
+## 2026-06-15 - Command Injection in Grep Action Execution
+**Vulnerability:** Insecure manual shell command escaping was used when invoking the `git grep`, `grep`, and `Select-String` utilities, which allowed command injection if user-provided search queries or target file paths contained specific shell metacharacters.
+**Learning:** Hardcoding string interpolation with custom, fragile escaping routines (such as simple double-quote replacements) fails to account for diverse shell syntax and expansion rules across PowerShell and POSIX-compatible shells.
+**Prevention:** Always delegate shell escaping to robust, library-provided utilities like `warp_util::path::ShellFamily::shell_escape` and construct shell commands using "no-quote" patterns where the library handles the full metacharacter escaping.
