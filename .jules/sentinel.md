@@ -1,0 +1,4 @@
+## 2026-06-19 - Command Injection in Grep Executor
+**Vulnerability:** User-controlled search queries and file paths were passed to shell-executed commands (e.g., `git grep`, `grep`, `Select-String` via `session.execute_command`). The previous manual escaping attempt was fragile and only handled double quotes, allowing command injection via other shell metacharacters like `$()`, backticks, pipes, and semicolons.
+**Learning:** Manual string interpolation and naive quote escaping are insufficient to secure shell inputs, especially when executing commands across different shell families (POSIX vs. PowerShell). Standardized escaping libraries built specifically for each target shell family must always be utilized.
+**Prevention:** Always use the centralized `warp_util::path::ShellFamily::shell_escape` helper for constructing secure, unquoted shell arguments, ensuring all metacharacters are safely backslash-escaped (POSIX) or backtick-escaped (PowerShell).
