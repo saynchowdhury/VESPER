@@ -71,3 +71,32 @@ fn test_create_redacted_grep_error_event() {
         panic!("Expected GrepToolFailed event");
     }
 }
+
+#[test]
+fn test_grep_command_escaping() {
+    use warp_util::path::ShellFamily;
+
+    let malicious_query = "foo $(whoami) `id` | touch /tmp/pwned # \" '";
+
+    // Test POSIX (Bash, Zsh, Fish)
+    let posix_family = ShellFamily::Posix;
+    let posix_escaped = posix_family.shell_escape(malicious_query);
+    // POSIX shell_escape should use backslash escaping for special characters.
+    assert!(posix_escaped.contains("\\$"));
+    assert!(posix_escaped.contains("\\("));
+    assert!(posix_escaped.contains("\\|"));
+    assert!(posix_escaped.contains("\\`"));
+    assert!(posix_escaped.contains("\\\""));
+    assert!(posix_escaped.contains("\\#"));
+
+    // Test PowerShell
+    let powershell_family = ShellFamily::PowerShell;
+    let powershell_escaped = powershell_family.shell_escape(malicious_query);
+    // PowerShell shell_escape should use backtick escaping for special characters.
+    assert!(powershell_escaped.contains("`$"));
+    assert!(powershell_escaped.contains("`("));
+    assert!(powershell_escaped.contains("`|"));
+    assert!(powershell_escaped.contains("``"));
+    assert!(powershell_escaped.contains("`\""));
+    assert!(powershell_escaped.contains("`#"));
+}
