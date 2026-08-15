@@ -24,6 +24,7 @@ use crate::{
     },
     TelemetryEvent,
 };
+use warp_util::path::ShellFamily;
 use warp_core::features::FeatureFlag;
 
 const FILE_GLOB_TIMEOUT: Duration = Duration::from_secs(10);
@@ -239,6 +240,7 @@ async fn run_git_ls_files_command(
     session: &Session,
     shell_launch_data: Option<ShellLaunchData>,
 ) -> anyhow::Result<FileGlobV2Result> {
+    let shell_family: ShellFamily = session.shell().shell_type().into();
     let pattern_args = patterns
         .iter()
         .flat_map(|pattern| {
@@ -249,7 +251,7 @@ async fn run_git_ls_files_command(
                 join_paths(&[target_path, "*", pattern], shell_launch_data.as_ref()),
             ]
         })
-        .map(|pattern| format!("'{pattern}'"))
+        .map(|pattern| shell_family.shell_escape(&pattern))
         .join(" ");
     let command = format!("git ls-files -c -o --exclude-standard -- {pattern_args}");
 
@@ -287,12 +289,14 @@ async fn run_find_command(
     target_path: &str,
     session: &Session,
 ) -> anyhow::Result<FileGlobV2Result> {
+    let shell_family: ShellFamily = session.shell().shell_type().into();
+    let escaped_target_path = shell_family.shell_escape(target_path);
     // Build a find command with -name for each pattern
     let pattern_args = patterns
         .iter()
-        .map(|pattern| format!(" -name '{pattern}'"))
+        .map(|pattern| format!(" -name {}", shell_family.shell_escape(pattern)))
         .join(" -o");
-    let find_command = format!("find \"{target_path}\" -type f {pattern_args}");
+    let find_command = format!("find {escaped_target_path} -type f {pattern_args}");
 
     let command_output = session
         .execute_command(
@@ -331,12 +335,14 @@ async fn run_powershell_get_childitem_command(
     target_path: &str,
     session: &Session,
 ) -> anyhow::Result<FileGlobV2Result> {
+    let shell_family = ShellFamily::PowerShell;
+    let escaped_target_path = shell_family.shell_escape(target_path);
     let pattern_args = patterns
         .iter()
-        .map(|pattern| format!("'{pattern}'"))
+        .map(|pattern| shell_family.shell_escape(pattern))
         .join(",");
     let command = format!(
-        "Get-ChildItem -File -Recurse -Include {pattern_args} -Path \"{target_path}\" | ForEach-Object {{ $_.FullName }}"
+        "Get-ChildItem -File -Recurse -Include {pattern_args} -Path {escaped_target_path} | ForEach-Object {{ $_.FullName }}"
     );
 
     let command_output = session
