@@ -71,3 +71,27 @@ fn test_create_redacted_grep_error_event() {
         panic!("Expected GrepToolFailed event");
     }
 }
+
+#[test]
+fn test_grep_command_escaping() {
+    let query = "foo\"bar'; $(id); & calc.exe";
+    let target = "path/to/file\"with'space";
+
+    let posix_family = ShellFamily::Posix;
+    let escaped_query_posix = posix_family.shell_escape(query);
+    let escaped_target_posix = posix_family.shell_escape(target);
+
+    // POSIX shell_escape produces a string that uses backslashes to escape metacharacters
+    assert!(!escaped_query_posix.contains("$(id)"));
+    assert!(escaped_query_posix.contains("\\$"));
+    assert!(escaped_target_posix.contains("\\\""));
+
+    let powershell_family = ShellFamily::PowerShell;
+    let escaped_query_ps = powershell_family.shell_escape(query);
+    let escaped_target_ps = powershell_family.shell_escape(target);
+
+    // PowerShell shell_escape uses backticks to escape metacharacters
+    assert!(!escaped_query_ps.contains("$(id)"));
+    assert!(escaped_query_ps.contains("`$"));
+    assert!(escaped_target_ps.contains("`\""));
+}
