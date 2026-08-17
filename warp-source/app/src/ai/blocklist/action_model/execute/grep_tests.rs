@@ -71,3 +71,35 @@ fn test_create_redacted_grep_error_event() {
         panic!("Expected GrepToolFailed event");
     }
 }
+
+#[test]
+fn test_grep_command_escaping() {
+    let malicious_query = "foo\"; $(id); echo \"bar";
+    let malicious_path = "dir/$(whoami)/file; rm -rf /";
+
+    let posix_family = ShellFamily::from(ShellType::Bash);
+    let escaped_posix_query = posix_family.shell_escape(malicious_query);
+    let escaped_posix_path = posix_family.shell_escape(malicious_path);
+
+    assert_eq!(
+        escaped_posix_query,
+        "foo\\\";\\ \\$\\(id\\);\\ echo\\ \\\"bar"
+    );
+    assert_eq!(
+        escaped_posix_path,
+        "dir/\\$\\(whoami\\)/file\\;\\ rm\\ -rf\\ /"
+    );
+
+    let pwsh_family = ShellFamily::from(ShellType::PowerShell);
+    let escaped_pwsh_query = pwsh_family.shell_escape(malicious_query);
+    let escaped_pwsh_path = pwsh_family.shell_escape(malicious_path);
+
+    assert_eq!(
+        escaped_pwsh_query,
+        "foo`\";` `$(`id`);` echo` `\"bar"
+    );
+    assert_eq!(
+        escaped_pwsh_path,
+        "dir/`$(`whoami`)/file`;` rm` -rf` /"
+    );
+}
