@@ -71,3 +71,29 @@ fn test_create_redacted_grep_error_event() {
         panic!("Expected GrepToolFailed event");
     }
 }
+
+#[test]
+fn test_grep_command_escaping() {
+    let query_with_metachars = "$(whoami); \"foo\" 'bar' `calc` & |";
+    let target_path_with_metachars = "/path/with space & special/$(id)";
+
+    let posix_escaped_query =
+        warp_util::path::ShellFamily::Posix.shell_escape(query_with_metachars);
+    let posix_escaped_path =
+        warp_util::path::ShellFamily::Posix.shell_escape(target_path_with_metachars);
+
+    assert!(posix_escaped_query.contains(r"\$"));
+    assert!(posix_escaped_query.contains(r"\;"));
+    assert!(posix_escaped_query.contains(r"\`"));
+    assert!(posix_escaped_path.contains(r"\$"));
+
+    let ps_escaped_query =
+        warp_util::path::ShellFamily::PowerShell.shell_escape(query_with_metachars);
+    let ps_escaped_path =
+        warp_util::path::ShellFamily::PowerShell.shell_escape(target_path_with_metachars);
+
+    assert!(ps_escaped_query.contains("`$"));
+    assert!(ps_escaped_query.contains("`;"));
+    assert!(ps_escaped_query.contains("``"));
+    assert!(ps_escaped_path.contains("`$"));
+}
