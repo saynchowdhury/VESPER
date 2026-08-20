@@ -24,12 +24,17 @@ fn create_symlink_with_admin(source: &Path, target: &Path) -> Result<()> {
         .to_str()
         .ok_or_else(|| anyhow!("Target path contains invalid UTF-8: {target:?}"))?;
 
-    let escaped_source = ShellFamily::Posix.shell_escape(source_str);
-    let escaped_target = ShellFamily::Posix.shell_escape(target_str);
+    let posix_source = ShellFamily::Posix.shell_escape(source_str);
+    let posix_target = ShellFamily::Posix.shell_escape(target_str);
+
+    // Security check: Escape backslashes and double quotes for AppleScript string literals (`"..."`)
+    // to prevent command/script injection via osascript.
+    let applescript_source = escape_applescript_string_literal(&posix_source);
+    let applescript_target = escape_applescript_string_literal(&posix_target);
 
     // Use osascript to run the ln command with admin privileges, with a custom prompt
     let script = format!(
-        "do shell script \"ln -sf {escaped_source} {escaped_target}\" with prompt \"Warp needs administrator privileges to install the command in /usr/local/bin.\" with administrator privileges"
+        "do shell script \"ln -sf {applescript_source} {applescript_target}\" with prompt \"Warp needs administrator privileges to install the command in /usr/local/bin.\" with administrator privileges"
     );
 
     log::debug!("Creating symlink with admin privileges");
@@ -62,10 +67,14 @@ fn remove_file_with_admin(target: &Path) -> Result<()> {
         .to_str()
         .ok_or_else(|| anyhow!("Target path contains invalid UTF-8: {target:?}"))?;
 
-    let escaped_target = ShellFamily::Posix.shell_escape(target_str);
+    let posix_target = ShellFamily::Posix.shell_escape(target_str);
+
+    // Security check: Escape backslashes and double quotes for AppleScript string literals (`"..."`)
+    // to prevent command/script injection via osascript.
+    let applescript_target = escape_applescript_string_literal(&posix_target);
 
     let script = format!(
-        "do shell script \"rm {escaped_target}\" with prompt \"Warp needs administrator privileges to uninstall the command from /usr/local/bin.\" with administrator privileges"
+        "do shell script \"rm {applescript_target}\" with prompt \"Warp needs administrator privileges to uninstall the command from /usr/local/bin.\" with administrator privileges"
     );
 
     log::debug!("Removing file with admin privileges");
@@ -139,6 +148,38 @@ pub fn install_cli() -> Result<()> {
 /// 1. Verifies that the target is actually a symlink (safety check)
 /// 2. Attempts to remove without admin privileges first
 /// 3. Falls back to prompting for admin privileges if needed
+/// Escape a string for inclusion inside an AppleScript double-quoted string literal (`"..."`).
+/// In AppleScript string literals, `\` is escaped as `\\` and `"` is escaped as `\"`.
+fn escape_applescript_string_literal(s: &str) -> String {
+    s.replace('\\', "\\\\").replace('"', "\\\"")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_escape_applescript_string_literal() {
+        assert_eq!(
+            escape_applescript_string_literal("/usr/local/bin/vesper"),
+            "/usr/local/bin/vesper"
+        );
+        assert_eq!(
+            escape_applescript_string_literal("/path/with\\backslash/and\"quotes\""),
+            "/path/with\\\\backslash/and\\\"quotes\\\""
+        );
+        assert_eq!(
+            escape_applescript_string_literal("$(echo injected)"),
+            "$(echo injected)"
+        );
+        let posix_escaped = ShellFamily::Posix.shell_escape("/path/to/my \"app\"/vesper");
+        assert_eq!(
+            escape_applescript_string_literal(&posix_escaped),
+            "/path/to/my\\ \\\"app\\\"/vesper"
+        );
+    }
+}
+
 pub fn uninstall_cli() -> Result<()> {
     let cli_path = cli_install_target_path();
 
